@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3">Search result</h1><a class="btn btn-outline-secondary" href="{{url_for('index')}}">New search</a></div>
+{% if record %}
+<article class="record">
+<h2 class="h5 fw-bold">{{record.full_name}}</h2>
+{% if record.message %}<div class="message">{{record.message}}</div>{% else %}<p class="text-secondary fst-italic">The message text is not available in the extracted record.</p>{% endif %}
+{% if record.attachments %}
+<div class="attachments mt-3"><div class="fw-semibold small mb-2">Attached picture / artwork</div>
+{% for a in record.attachments %}
+{% if a.file_type == ".pdf" %}<div><a href="{{url_for('static',filename='uploads/'+a.filename)}}" target="_blank" rel="noopener">View submitted PDF</a></div>
+{% else %}<img class="record-image mb-2" src="{{url_for('static',filename='uploads/'+a.filename)}}" alt="Submitted picture or artwork">{% endif %}
+{% endfor %}</div>
+{% elif record.attachment_reference %}
+<p class="small text-secondary mt-3 mb-0">The export references an attachment, but its original media file has not yet been matched to this record.</p>
+{% else %}
+<p class="small text-secondary mt-3 mb-0">No picture was available in the supplied text export.</p>
+{% endif %}
+</article>
+<div class="notice mt-3"><strong>Is anything incorrect or missing?</strong>
+<p class="mb-3">Contact the committee on WhatsApp. Include your full name, complete goodwill message, a brief explanation and payment receipt/proof where applicable.</p>
+<a class="btn btn-success" href="{{url_for('contact')}}" target="_blank" rel="noopener">Report an issue on WhatsApp</a></div>
+{% elif ambiguous %}
+<div class="record text-center"><h2 class="h5">We need to verify this name</h2><p class="text-secondary">More than one record uses this exact name. To avoid showing another person's record, please contact the committee on WhatsApp for manual verification.</p><a class="btn btn-success" href="{{url_for('contact')}}" target="_blank">Contact committee</a></div>
+{% elif searched %}
+<div class="record text-center"><h2 class="h5">No exact match found</h2><p class="text-secondary">Enter your full name exactly as it was submitted. Partial-name searches are not used because they could reveal other contributors' records.</p><a class="btn btn-success" href="{{url_for('contact')}}" target="_blank">Report a missing record on WhatsApp</a></div>
+{% else %}<p>Enter your full name to search.</p>{% endif %}
+{% endblock %}

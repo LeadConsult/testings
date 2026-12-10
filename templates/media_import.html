@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<div class="formbox mx-auto"><h1 class="h3 mb-2">Import WhatsApp media</h1>
+<p class="text-secondary">Upload a ZIP of the original WhatsApp media files. The importer matches filenames against the attachment references in the extracted records. It does not guess when a filename is not referenced.</p>
+<form method="post" enctype="multipart/form-data">{{form.hidden_tag()}}
+<div class="mb-3">{{form.archive.label(class="form-label")}}{{form.archive(class="form-control")}}</div>{{form.submit(class="btn btn-primary")}}
+<a href="{{url_for('dashboard')}}" class="btn btn-outline-secondary">Back</a></form>
+{% if unmatched %}<hr><h2 class="h6 mt-3">Files not matched to any record</h2><ul class="small">{% for f in unmatched %}<li>{{f}}</li>{% endfor %}</ul>{% endif %}
+</div>{% endblock %}

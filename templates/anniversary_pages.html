@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Anniversary Pages{% endblock %}{% block content %}
+<div class="mb-4"><div class="eyebrow">CHRONOLOGICAL VIEW</div><h1 class="h3 mb-1">Goodwill Messages · Page Viewer</h1><p class="text-secondary mb-0">Each placement size has its own section. Scroll from top to bottom to view the entries.</p><div class="small text-secondary mt-2">{{ records|length }} published entries</div></div>
+{% for heading, items in groups %}
+<section class="mb-5" id="{{ heading|lower|replace(' ', '-')|replace('/', '-') }}">
+  <h2 class="h4 border-bottom pb-2 mb-3">{{ heading }} <span class="text-secondary fs-6">({{ items|length }})</span></h2>
+  {% for r in items %}
+  <article class="py-3" id="record-{{ r.id }}">
+    <div class="d-flex justify-content-between align-items-start gap-3 mb-2"><h3 class="h5 mb-0">{{ r.full_name }}</h3><span class="small text-secondary text-end">{{ r.placement_info or 'Page size not stated' }}</span></div>
+    <div class="message mb-3">{{ r.message }}</div>
+    {% if r.attachments %}<div class="row g-3">{% for a in r.attachments %}<div class="col-12">{% if a.file_type == '.pdf' %}<a class="btn btn-outline-primary" href="{{ url_for('static',filename='uploads/'+a.filename) }}" target="_blank" rel="noopener">Open attached PDF</a>{% else %}<img class="img-fluid rounded border" src="{{ url_for('static',filename='uploads/'+a.filename) }}" alt="Picture for {{ r.full_name }}">{% endif %}</div>{% endfor %}</div>{% else %}<p class="small text-secondary mb-0">Picture not yet attached.</p>{% endif %}
+    <div class="small text-secondary mt-2">{{ heading }} · Entry {{ loop.index }} · Source record {{ r.source_number or 'Manual' }}</div>
+  </article>
+  {% if not loop.last %}<hr class="my-2">{% endif %}
+  {% else %}<p class="text-secondary">No entries in this section.</p>{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

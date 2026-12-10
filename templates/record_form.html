@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block content %}
+<div class="formbox mx-auto" style="max-width:900px">
+<h1 class="h3 mb-4">{{heading}}{% if record %} — Record {{record.source_number or record.id}}{% endif %}</h1>
+<form method="post" enctype="multipart/form-data">{{form.hidden_tag()}}
+<div class="mb-3">{{form.full_name.label(class="form-label")}}{{form.full_name(class="form-control")}}</div>
+<div class="mb-3">{{form.message.label(class="form-label")}}{{form.message(class="form-control",rows=8)}}</div>
+<div class="mb-3">{{form.image.label(class="form-label")}}{{form.image(class="form-control")}}<div class="form-text">Add another JPG, PNG, WEBP or PDF attachment. To replace an existing file, use its Replace control below.</div></div>
+<div class="mb-3">{{form.image_note.label(class="form-label")}}{{form.image_note(class="form-control")}}<div class="form-text">Filename/reference notes only; existing source references are preserved unless you enter a new note.</div></div>
+{{form.submit(class="btn btn-primary")}} <a class="btn btn-outline-secondary" href="{{url_for('dashboard')}}">Cancel</a>
+</form>
+{% if record %}
+<hr class="my-4"><h2 class="h5 mb-3">Current pictures and attachments ({{record.attachments|length}})</h2>
+{% if record.attachments %}
+<div class="row g-3">
+{% for a in record.attachments %}
+<div class="col-12 col-md-6"><div class="border rounded p-3 h-100">
+<div class="small text-secondary mb-2">{{a.original_filename}}</div>
+{% if a.file_type in ['.jpg','.jpeg','.png','.webp'] %}
+<a href="{{url_for('static',filename='uploads/'+a.filename)}}" target="_blank"><img src="{{url_for('static',filename='uploads/'+a.filename)}}" alt="{{a.original_filename}}" class="img-fluid rounded mb-3" style="max-height:260px;object-fit:contain;width:100%;background:#f5f5f5"></a>
+{% elif a.file_type == '.pdf' %}
+<div class="bg-light rounded p-3 mb-3"><span class="badge text-bg-danger">PDF</span> <a href="{{url_for('static',filename='uploads/'+a.filename)}}" target="_blank">Open PDF attachment</a></div>
+{% else %}<div class="mb-3">{{a.file_type}} file</div>{% endif %}
+<form method="post" enctype="multipart/form-data" action="{{url_for('replace_attachment',aid=a.id)}}" class="mb-2">
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}"><label class="form-label small">Replace this file</label><input class="form-control form-control-sm mb-2" type="file" name="replacement" accept=".jpg,.jpeg,.png,.webp,.pdf" required><button class="btn btn-sm btn-outline-primary">Replace attachment</button>
+</form>
+<form method="post" action="{{url_for('delete_attachment',aid=a.id)}}" onsubmit="return confirm('Delete this attachment from this record?')"><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn btn-sm btn-outline-danger">Delete attachment</button></form>
+</div></div>
+{% endfor %}
+</div>
+{% else %}<p class="text-secondary">No pictures or documents are linked to this record yet. Use the media review page to assign files from the staging folder.</p>{% endif %}
+<div class="mt-4"><a class="btn btn-outline-secondary" href="{{url_for('media_review')}}">Review unassigned files</a></div>
+{% endif %}
+</div>{% endblock %}

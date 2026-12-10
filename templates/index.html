@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<section class="hero mx-auto text-center"><div class="eyebrow">20TH PRIESTLY ORDINATION ANNIVERSARY</div>
+<h1 class="display-6 fw-bold mt-2">Goodwill Messages</h1><p class="lead">Verification Portal</p><p class="text-secondary">Rev. Fr. Ebenezer Adewumi Akinduro</p>
+<form action="{{url_for('search')}}" method="get" class="searchbox text-start mt-4">
+<label class="form-label fw-semibold" for="name">Search your full name</label><div class="input-group input-group-lg">
+<input id="name" name="name" class="form-control" placeholder="Enter your name as submitted" required maxlength="180">
+<button class="btn btn-primary" type="submit">Search</button></div>
+<div class="form-text">Only matching published records will be shown. The full contributor directory is not available.</div></form>
+<div class="notice text-start mt-4"><strong>Is something missing or incorrect?</strong>
+<p class="mb-3">Contact the committee on WhatsApp. Include your full name, complete goodwill message, a brief explanation and payment receipt/proof where applicable.</p>
+<a class="btn btn-success w-100" href="{{url_for('contact')}}" target="_blank" rel="noopener">Contact committee on WhatsApp</a></div></section>{% endblock %}
