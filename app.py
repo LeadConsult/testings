@@ -244,6 +244,7 @@ def create_app():
         return redirect(url_for("search", name=record.full_name))
 
     @app.route("/validation")
+    @login_required
     def validation_page():
         # This is a separate public list: only records explicitly validated
         # through the public validation action are displayed here.
