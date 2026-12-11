@@ -1,4 +1,5 @@
 import os, secrets, re, zipfile, unicodedata, shutil
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory
@@ -8,7 +9,7 @@ from flask_wtf import FlaskForm, CSRFProtect
 from flask_wtf.file import FileField, FileAllowed
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from wtforms import StringField, PasswordField, TextAreaField, SubmitField
+from wtforms import StringField, PasswordField, TextAreaField, SelectField, SubmitField
 from wtforms.validators import DataRequired, Length, Optional
 
 db = SQLAlchemy()
@@ -42,6 +43,13 @@ class Record(db.Model):
     admin_notes = db.Column(db.Text)
     published = db.Column(db.Boolean, nullable=False, default=False)
     attachments = db.relationship("RecordAttachment", backref="record", cascade="all, delete-orphan")
+    validation = db.relationship("RecordValidation", backref="record", uselist=False, cascade="all, delete-orphan")
+
+class RecordValidation(db.Model):
+    """One public confirmation per record; no contributor personal data is collected."""
+    id = db.Column(db.Integer, primary_key=True)
+    record_id = db.Column(db.Integer, db.ForeignKey("record.id"), nullable=False, unique=True)
+    validated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
 class RecordAttachment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -58,6 +66,7 @@ class LoginForm(FlaskForm):
 class RecordForm(FlaskForm):
     full_name = StringField("Full name", validators=[DataRequired(), Length(max=180)])
     message = TextAreaField("Goodwill message", validators=[Optional()])
+    placement = SelectField("Advert placement", choices=[("Full Page", "Full Page"), ("Half Page", "Half Page"), ("Quarter Page", "Quarter Page"), ("Eighth Page", "Eighth Page"), ("Other / Size Not Stated", "Other / Size Not Stated")], validators=[DataRequired()])
     image = FileField("Add picture / artwork", validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp", "pdf"])])
     image_note = StringField("Attachment note (optional)", validators=[Optional(), Length(max=255)])
     submit = SubmitField("Save record")
@@ -65,6 +74,18 @@ class RecordForm(FlaskForm):
 class MediaZipForm(FlaskForm):
     archive = FileField("WhatsApp media ZIP", validators=[DataRequired(), FileAllowed(["zip"], "Upload a ZIP archive.")])
     submit = SubmitField("Match and import media")
+
+def placement_category(value):
+    placement = (value or "").lower().replace("⅛", "1/8")
+    if "full page" in placement:
+        return "Full Page"
+    if "half page" in placement:
+        return "Half Page"
+    if "quarter page" in placement:
+        return "Quarter Page"
+    if "1/8 page" in placement or "eighth page" in placement:
+        return "Eighth Page"
+    return "Other / Size Not Stated"
 
 def save_upload(file_storage):
     original = secure_filename(file_storage.filename or "")
@@ -163,7 +184,7 @@ def create_app():
         ),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         MAX_CONTENT_LENGTH=40 * 1024 * 1024,
-        WHATSAPP_NUMBER="2347046296761"
+        WHATSAPP_NUMBER="2349114870263"
     )
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
@@ -193,8 +214,9 @@ def create_app():
         q = request.args.get("name", "").strip()
         record = None
         ambiguous = False
+        matches = []
         if q:
-            # Flexible partial-name search; suggestions are limited to published records.
+            # Partial-name search is limited to records matching the submitted query.
             matches = Record.query.filter(
                 Record.published.is_(True),
                 db.func.lower(Record.full_name).contains(q.lower())
@@ -203,30 +225,54 @@ def create_app():
                 record = matches[0]
             elif len(matches) > 1:
                 ambiguous = True
-        return render_template("search.html", q=q, record=record,
+        return render_template("search.html", q=q, record=record, matches=matches,
                                searched=bool(q), ambiguous=ambiguous)
+
+    @app.route("/record/<int:rid>/validate", methods=["POST"])
+    def validate_record(rid):
+        record = db.get_or_404(Record, rid)
+        if not record.published:
+            flash("This record is not available for public validation.", "warning")
+            return redirect(url_for("index"))
+        existing = RecordValidation.query.filter_by(record_id=record.id).first()
+        if existing is None:
+            db.session.add(RecordValidation(record_id=record.id))
+            db.session.commit()
+            flash("Thank you. This record has been marked as validated.", "success")
+        else:
+            flash("This record has already been marked as validated. Thank you.", "info")
+        return redirect(url_for("search", name=record.full_name))
+
+    @app.route("/validation")
+    def validation_page():
+        # This is a separate public list: only records explicitly validated
+        # through the public validation action are displayed here.
+        records = Record.query.join(
+            RecordValidation, Record.id == RecordValidation.record_id
+        ).filter(
+            Record.published.is_(True)
+        ).order_by(
+            Record.source_number.is_(None), Record.source_number.asc(), Record.id.asc()
+        ).all()
+        return render_template("validation.html", records=records)
 
     @app.route("/anniversary-pages")
     @login_required
     def anniversary_pages():
-        records = Record.query.filter_by(published=True).order_by(Record.source_number.asc(), Record.id.asc()).all()
-        groups = [
-            ("Full Pages", []), ("Half Pages", []), ("Quarter Pages", []),
-            ("Eighth Pages", []), ("Other / Size Not Stated", [])
+        # Page Viewer is the complete published collection, regardless of
+        # whether each record has been validated.
+        records = Record.query.filter_by(published=True).order_by(
+            Record.source_number.is_(None), Record.source_number.asc(), Record.id.asc()
+        ).all()
+        section_order = [
+            "Full Page", "Half Page", "Quarter Page", "Eighth Page",
+            "Other / Size Not Stated"
         ]
+        grouped = {heading: [] for heading in section_order}
         for record in records:
-            placement = (record.placement_info or "").lower().replace("⅛", "1/8")
-            if "full page" in placement:
-                groups[0][1].append(record)
-            elif "half page" in placement:
-                groups[1][1].append(record)
-            elif "quarter page" in placement:
-                groups[2][1].append(record)
-            elif "1/8 page" in placement or "eighth page" in placement:
-                groups[3][1].append(record)
-            else:
-                groups[4][1].append(record)
-        return render_template("anniversary_pages.html", groups=groups, records=records)
+            grouped[placement_category(record.placement_info)].append(record)
+        groups = [(heading, grouped[heading]) for heading in section_order]
+        return render_template("anniversary_pages.html", records=records, groups=groups)
 
     @app.route("/admin/process-folder", methods=["POST"])
     @login_required
@@ -364,11 +410,12 @@ def create_app():
     @app.route("/contact")
     def contact():
         msg = (
-            "Hello, I am contacting the Goodwill Messages Validation Committee.\\n"
-            "Full name: [ENTER FULL NAME]\\n"
-            "Complete goodwill message: [PASTE YOUR COMPLETE MESSAGE]\\n"
-            "Complaint/correction: [EXPLAIN WHAT IS WRONG OR MISSING]\\n"
-            "I will attach my payment receipt/proof where applicable."
+            "Hello, I am contacting the Goodwill/Advert Messages Validation Committee regarding................................\n\n"
+            "Below is my:\n"
+            "1. Payment Receipt/Proof of Payment\n"
+            "2. Full name/Advert name\n"
+            "3. Goodwill message/Advert\n"
+            "4. If applicable, Your Picture"
         )
         return redirect(
             f"https://wa.me/{app.config['WHATSAPP_NUMBER']}?text={quote(msg)}"
@@ -411,6 +458,7 @@ def create_app():
             r = Record(
                 full_name=form.full_name.data.strip(),
                 message=(form.message.data or "").strip(),
+                placement_info=form.placement.data,
                 attachment_reference=(form.image_note.data or "").strip()
             )
             db.session.add(r)
@@ -432,9 +480,12 @@ def create_app():
     def edit_record(rid):
         r = db.get_or_404(Record, rid)
         form = RecordForm(obj=r)
+        if request.method == "GET":
+            form.placement.data = placement_category(r.placement_info)
         if form.validate_on_submit():
             r.full_name = form.full_name.data.strip()
             r.message = (form.message.data or "").strip()
+            r.placement_info = form.placement.data
             if form.image_note.data:
                 r.attachment_reference = form.image_note.data.strip()
             if form.image.data:

@@ -4,6 +4,7 @@
 <form method="post" enctype="multipart/form-data">{{form.hidden_tag()}}
 <div class="mb-3">{{form.full_name.label(class="form-label")}}{{form.full_name(class="form-control")}}</div>
 <div class="mb-3">{{form.message.label(class="form-label")}}{{form.message(class="form-control",rows=8)}}</div>
+<div class="mb-3">{{form.placement.label(class="form-label")}}{{form.placement(class="form-select")}}<div class="form-text">Select the approved advert size. This can be changed later.</div></div>
 <div class="mb-3">{{form.image.label(class="form-label")}}{{form.image(class="form-control")}}<div class="form-text">Add another JPG, PNG, WEBP or PDF attachment. To replace an existing file, use its Replace control below.</div></div>
 <div class="mb-3">{{form.image_note.label(class="form-label")}}{{form.image_note(class="form-control")}}<div class="form-text">Filename/reference notes only; existing source references are preserved unless you enter a new note.</div></div>
 {{form.submit(class="btn btn-primary")}} <a class="btn btn-outline-secondary" href="{{url_for('dashboard')}}">Cancel</a>

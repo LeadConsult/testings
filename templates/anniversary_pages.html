@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block title %}Anniversary Pages{% endblock %}{% block content %}
-<div class="mb-4"><div class="eyebrow">CHRONOLOGICAL VIEW</div><h1 class="h3 mb-1">Goodwill Messages · Page Viewer</h1><p class="text-secondary mb-0">Each placement size has its own section. Scroll from top to bottom to view the entries.</p><div class="small text-secondary mt-2">{{ records|length }} published entries</div></div>
+<div class="mb-4"><div class="eyebrow">CHRONOLOGICAL VIEW</div><h1 class="h3 mb-1">Goodwill Messages · Page Viewer</h1><p class="text-secondary mb-0">All published records appear here, whether validated or not. Entries are grouped by advert placement and shown in chronological order.</p><div class="small text-secondary mt-2">{{ records|length }} published entries · validated and awaiting validation</div></div>
 {% for heading, items in groups %}
 <section class="mb-5" id="{{ heading|lower|replace(' ', '-')|replace('/', '-') }}">
   <h2 class="h4 border-bottom pb-2 mb-3">{{ heading }} <span class="text-secondary fs-6">({{ items|length }})</span></h2>

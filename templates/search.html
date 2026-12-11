@@ -17,11 +17,22 @@
 {% endif %}
 </article>
 <div class="notice mt-3"><strong>Is anything incorrect or missing?</strong>
-<p class="mb-3">Contact the committee on WhatsApp. Include your full name, complete goodwill message, a brief explanation and payment receipt/proof where applicable.</p>
-<a class="btn btn-success" href="{{url_for('contact')}}" target="_blank" rel="noopener">Report an issue on WhatsApp</a></div>
+<p class="mb-3">Contact the committee on WhatsApp and provide the following:</p>
+<ol class="mb-3"><li>Payment Receipt/Proof of Payment</li><li>Full name/Advert name</li><li>Goodwill message/Advert</li><li>If applicable, Your Picture</li></ol>
+<a class="btn btn-success" href="{{url_for('contact')}}" target="_blank" rel="noopener">Report an issue on WhatsApp</a>
+{% if record.validation %}
+<div class="alert alert-success mt-3 mb-0"><strong><i class="bi bi-check-circle-fill"></i> Record validated</strong><div class="small">A contributor has confirmed that this record is correct.</div></div>
+{% else %}
+<form method="post" action="{{url_for('validate_record', rid=record.id)}}" class="mt-3">
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+<button class="btn btn-primary" type="submit" onclick="return confirm('Have you checked your name, goodwill message and attached artwork? Confirm only if everything is correct.');">Validate this record — everything is correct</button>
+</form>
+{% endif %}
+</div>
 {% elif ambiguous %}
-<div class="record text-center"><h2 class="h5">We need to verify this name</h2><p class="text-secondary">More than one record uses this exact name. To avoid showing another person's record, please contact the committee on WhatsApp for manual verification.</p><a class="btn btn-success" href="{{url_for('contact')}}" target="_blank">Contact committee</a></div>
+<div class="record"><h2 class="h5">Select your name</h2><p class="text-secondary">More than one published record matches your search. Select your own name to view its details.</p>
+<div class="list-group">{% for candidate in matches %}<a class="list-group-item list-group-item-action" href="{{url_for('search', name=candidate.full_name)}}">{{candidate.full_name}}</a>{% endfor %}</div></div>
 {% elif searched %}
-<div class="record text-center"><h2 class="h5">No exact match found</h2><p class="text-secondary">Enter your full name exactly as it was submitted. Partial-name searches are not used because they could reveal other contributors' records.</p><a class="btn btn-success" href="{{url_for('contact')}}" target="_blank">Report a missing record on WhatsApp</a></div>
+<div class="record text-center"><h2 class="h5">No matching record found</h2><p class="text-secondary">Check the spelling or try another part of your name. If your record is still missing, contact the committee.</p><a class="btn btn-success" href="{{url_for('contact')}}" target="_blank">Report a missing record on WhatsApp</a></div>
 {% else %}<p>Enter your full name to search.</p>{% endif %}
 {% endblock %}
